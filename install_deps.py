@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 anylink-to-wav contributors
 """Install pinned Windows x64 CLI dependencies into a private project folder."""
 import argparse
 import hashlib

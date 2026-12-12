@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 anylink-to-wav contributors
 """KuGou public song pages and anonymous play metadata; no login or fallback."""
 import http.client
 import json

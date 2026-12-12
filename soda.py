@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 anylink-to-wav contributors
+# Portions adapted from ucmao/media-parser (MIT). See licenses/media-parser.txt.
 """Public Qishui single-track share pages.
 
 Adapted from ucmao/media-parser's QSMusicParser (MIT, see licenses/media-parser.txt).

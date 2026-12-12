@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 anylink-to-wav contributors
 """Qishui public links and preview checks, without network requests."""
 import json
 import unittest

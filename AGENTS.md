@@ -1,4 +1,4 @@
-# Agent guide · 四平台单曲转 WAV
+# anylink-to-wav · AI 助手调用指南
 
 适用于自动化调用和代码维护。给人阅读的安装与登录步骤见 [README](README.md)。
 
@@ -58,3 +58,5 @@ python ncmwav.py --link-only --json -o ./output
 - `ncmwav.py` 的入口为 `main → process`。QQ 音乐与网易云复用 yt-dlp，酷狗和汽水分别由 `kugou.py` 与 `soda.py` 解析，`fetch_public` 校验下载目标与时长。网络输入走 `parse_link → download`，本地文件直接进入 `convert`。外部工具统一经过 `run`。
 - 在仓库根目录运行 `python -B -m unittest -v`。测试用模拟下载和合成音频，无需账号。未安装 FFmpeg 时会跳过音频测试，交付前检查跳过数量。
 - 修改 CLI 时同步更新 README、本文和测试。提交前检查暂存区及提交者信息。默认忽略新文件，需要逐项审查后才能扩展白名单。
+
+- 项目原创代码采用 GPL-3.0-only。分发时保留 LICENSE、THIRD_PARTY.md 和 licenses/，新增依赖时核对其授权和实际打包范围。

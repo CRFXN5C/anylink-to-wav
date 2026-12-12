@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 anylink-to-wav contributors
 """Convert a single music share link or a local audio file to verified WAV."""
 from __future__ import annotations
 

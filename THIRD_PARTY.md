@@ -1,6 +1,6 @@
 # 第三方依赖与许可
 
-[返回快速开始](README.md) · [版本、地址和 SHA-256](dependencies.lock.json) · [GitHub Release](https://github.com/CRFXN5C/netease-to-wav/releases/tag/v0.3.0)
+[返回快速开始](README.md) · [版本、地址和 SHA-256](dependencies.lock.json) · [GitHub Release](https://github.com/CRFXN5C/anylink-to-wav/releases/tag/v0.3.1)
 
 ## 包含哪些文件
 
@@ -48,10 +48,18 @@ python ncmwav.py --check --backend ncmctl --json
 - 缓存文件缺少或哈希不符时，安装停止。确认来源后将问题包移出缓存，再联网重试。不要为绕过校验修改摘要。
 - 网络错误时可以按锁文件中的 HTTPS 地址手动下载到缓存目录，再离线安装。不要直接运行未经校验的文件。
 - 已存在 `.nw-tools` 时安装器拒绝覆盖。升级时将旧目录改名保留，再按新版锁文件安装。回滚时移走新目录，恢复旧目录与匹配版本的脚本。
-- 卸载时移走本项目的 `.nw-tools` 和 `packages` 即可。它们与 ncmctl 保存的账号会话相互独立。旧版 ncmctl 的 TLS 风险与退出登录步骤见 [README](README.md#可选的账号下载)。
+- 卸载时移走本项目的 `.nw-tools` 和 `packages` 即可。它们与 ncmctl 保存的账号会话相互独立。旧版 ncmctl 的 TLS 风险与退出登录步骤见 [README](README.md#账号与隐私)。
 
-## 随附的源码材料
+## 源码与历史附件
 
-Release 的 `dependency-sources.zip` 供审阅，无需解压到程序目录。包含 FFmpeg 9.0.2 官方原始 tar.xz、分离签名以及两份保留路径的 MIT 源码选集。ncmctl 取非测试 Go 文件、go.mod、go.sum、嵌入的默认配置和 LICENSE。ncmdump 取 src、CMakeLists.txt、vcpkg.json 和 LICENSE.txt。未修改所选文件内容，未收录上游的音频样本、个人配置或本机编译产物。这些选集不保证可离线构建，完整仓库及构建依赖请从上表获取。
+v0.3.1 的 Windows 包直接提供 anylink-to-wav 的 Python 源码、安装器、测试、依赖清单和许可证。项目原创代码采用 [GPL-3.0-only](LICENSE)。汽水适配的上游部分保留 MIT 版权声明。软件许可不授予音乐内容的使用权。
 
-FFmpeg 源码包 SHA-256 为 `8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e`。可按 [FFmpeg 官方验签步骤](https://ffmpeg.org/download.html#verify) 独立验证。
+本版的 `dependency-sources.zip` 内含 FFmpeg 9.0.2 原始 tar.xz 和分离签名，以及本项目的许可、来源说明与依赖清单。FFmpeg 源码包 SHA-256 为 `8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e`。可按 [FFmpeg 官方验签步骤](https://ffmpeg.org/download.html#verify) 复核。其余源码直接从上游固定版本获取，包括 [ncmctl v0.8.1](https://github.com/chaunsin/netease-cloud-music/tree/v0.8.1) 和 [ncmdump 1.5.1](https://github.com/taurusxin/ncmdump/tree/1.5.1)。
+
+### v0.2.0 和 v0.3.0 源码选集的许可补充
+
+旧版依赖源码附件收录了部分上游文件。以下说明补充原有声明，不改变上游授权，也不将整个选集统一授权为 MIT。
+
+- ncmctl 的 `pkg/cookie/ascii/print.go`、`pkg/cookie/jar.go` 和 `pkg/cookie/punycode.go` 保留 The Go Authors 的版权头，适用 [Go BSD 许可全文](licenses/go-bsd.txt)（[上游](https://github.com/golang/go/blob/go1.25.0/LICENSE)）。
+- ncmctl 的 `api/eapi/event.go` 标注移植自 [Music163Api-Go](https://github.com/XiaoMengXinX/Music163Api-Go)，另两个 `api/eapi/musician.go` 和 `api/weapi/musician.go` 标注移植自 [api-enhanced](https://github.com/NeteaseCloudMusicApiEnhanced/api-enhanced)。仅凭文件头无法确定这些移植内容的全部权利范围。请在进一步分发之前核实原始授权。本版不再打包这些选集。
+- ncmdump 的 cJSON 和 cxxopts 保留各自文件内的 MIT 声明。原生工具的链接依赖另有适用条款。

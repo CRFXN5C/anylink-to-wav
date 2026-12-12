@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 anylink-to-wav contributors
 """Offline CLI tests using synthetic audio. No NetEase account required."""
 
 import io

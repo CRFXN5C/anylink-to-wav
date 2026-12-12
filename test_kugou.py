@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 anylink-to-wav contributors
 """Offline tests for the KuGou adapter. No account or network required."""
 import json
 import unittest

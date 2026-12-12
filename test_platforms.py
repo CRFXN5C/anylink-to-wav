@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 anylink-to-wav contributors
 """Offline checks for platform routing, preview rejection and session boundaries."""
 import io
 import json

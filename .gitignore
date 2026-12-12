@@ -1,0 +1,7 @@
+# Default deny. Explicitly review new files before tracking them.
+*
+!/.gitignore
+!/README.md
+!/AGENTS.md
+!/ncmwav.py
+!/test_ncmwav.py

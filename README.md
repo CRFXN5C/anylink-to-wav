@@ -2,6 +2,20 @@
 
 把网易云音乐的**单曲链接或整段分享文字**粘进终端，程序会下载可用音源，转为 24 位 PCM WAV，校验后保存。也能直接转换本地音频和标准 NCM 文件。默认匿名下载，无需运行网易云桌面客户端。
 
+## Windows 一键准备依赖
+
+从 [v0.2.0 发布页](https://github.com/CRFXN5C/netease-to-wav/releases/tag/v0.2.0) 下载 **[netease-to-wav-0.2.0-win-x64.zip](https://github.com/CRFXN5C/netease-to-wav/releases/download/v0.2.0/netease-to-wav-0.2.0-win-x64.zip)**。安装 Python 3.10+，解压后在脚本目录运行以下命令。
+
+```powershell
+python install_deps.py
+python ncmwav.py --check
+python ncmwav.py
+```
+
+最后粘贴单曲链接并按回车。发布包已含 yt-dlp 的 Python wheel，首次安装还会联网获取 FFmpeg、ncmctl 和 ncmdump，并逐包核验 SHA-256。无需管理员权限，不改系统 PATH，不自动登录。默认匿名下载，账号模式使用前请阅读[证书校验风险](#可选的账号下载)。
+
+**离线安装、版本与授权**请看 [THIRD_PARTY.md](THIRD_PARTY.md) 和 [依赖锁文件](dependencies.lock.json)。克隆仓库或使用 GitHub 自动生成的 Source code 压缩包也能运行安装器，此时会额外下载 wheel。
+
 | 你想做什么 | 从这里开始 |
 | --- | --- |
 | 第一次使用 | [安装与首次运行](#安装与首次运行) |
@@ -81,7 +95,7 @@ python ncmwav.py "./music/歌曲.ncm" -o "./wav"
 > **登录前请了解风险。** [ncmctl 0.8.1 的 API 客户端](https://github.com/chaunsin/netease-cloud-music/blob/v0.8.1/api/api.go#L178) 跳过 TLS 证书校验，请求可能遭到中间人拦截。该版本还会把 Cookie [以未加密的 JSON 存到本机](https://github.com/chaunsin/netease-cloud-music/blob/v0.8.1/pkg/cookie/cookie.go#L396-L407)。请自行评估风险，优先选用已确认修复证书校验的版本。无需账号时可继续用匿名模式。
 
 1. 在项目目录执行 `python ncmwav.py --check --backend ncmctl`。
-2. 在仓库外的私人目录中打开本机终端，运行 `ncmctl login qrcode`。用网易云音乐手机 App 扫码确认。二维码、登录输出和个人资料都留在本机。超时或取消后请检查并清理残留的 `qrcode.png`。
+2. 在仓库外的私人目录中打开本机终端，运行 `ncmctl login qrcode`。若用了项目安装器，请用项目内 `.nw-tools/ncmctl.exe` 的绝对路径代替 `ncmctl`。用网易云音乐手机 App 扫码确认。二维码、登录输出和个人资料都留在本机。超时或取消后请检查并清理残留的 `qrcode.png`。
 3. 回到项目目录，运行下面的下载命令。首次使用建议先试一首有权下载的歌曲。
 
 ```sh

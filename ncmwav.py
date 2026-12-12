@@ -71,6 +71,10 @@ def parse_link(text: str) -> str:
 
 def tool(name):
     override = os.getenv("NCMWAV_" + TOOLS[name])
+    local = Path(__file__).resolve().parent / ".nw-tools"
+    bundled = local / ("yt-dlp.whl" if name == "yt-dlp" else name + ".exe")
+    if not override and os.name == "nt" and bundled.is_file():
+        return str(bundled)
     path = override or shutil.which(name)
     if not path or not Path(path).is_absolute() or not Path(path).is_file():
         raise Error("请安装或检查工具路径 " + name, 3)
@@ -87,6 +91,12 @@ def run(name, args, folder, code=5):
                             "LOCALAPPDATA", "APPDATA", "TEMP", "TMP", "TMPDIR",
                             "LANG", "LC_ALL", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY",
                             "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "SSL_CERT_FILE"}}
+    command = [exe]
+    if name == "yt-dlp" and exe.endswith(".whl"):
+        # The pure Python wheel is importable as a zip; isolate it from site packages.
+        command = [sys.executable, "-IS", "-c",
+                   "import runpy,sys;sys.path.insert(0,sys.argv.pop(1));"
+                   "runpy.run_module('yt_dlp',run_name='__main__')", exe]
     options = dict(stdin=subprocess.DEVNULL, capture_output=True)
     if os.name == "nt" and name == "ncmctl":
         # ncmctl 0.8.1 initializes a console progress bar even for a single song.
@@ -96,7 +106,7 @@ def run(name, args, folder, code=5):
         info.wShowWindow = subprocess.SW_HIDE
         options = dict(creationflags=subprocess.CREATE_NEW_CONSOLE, startupinfo=info)
     try:
-        proc = subprocess.run([exe, *args], cwd=folder, env=env, timeout=1800, **options)
+        proc = subprocess.run([*command, *args], cwd=folder, env=env, timeout=1800, **options)
     except subprocess.TimeoutExpired:
         raise Error(name + " 超时", code) from None
     except OSError:

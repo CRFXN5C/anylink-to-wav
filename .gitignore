@@ -5,3 +5,11 @@
 !/AGENTS.md
 !/ncmwav.py
 !/test_ncmwav.py
+!/install_deps.py
+!/dependencies.lock.json
+!/THIRD_PARTY.md
+!/licenses/
+!/licenses/ffmpeg.txt
+!/licenses/ncmctl.txt
+!/licenses/ncmdump.txt
+!/licenses/yt-dlp.txt

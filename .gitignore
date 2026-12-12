@@ -4,6 +4,12 @@
 !/README.md
 !/AGENTS.md
 !/ncmwav.py
+!/kugou.py
+!/soda.py
+!/test_soda.py
+!/test_kugou.py
+!/test_platforms.py
+!/licenses/media-parser.txt
 !/test_ncmwav.py
 !/install_deps.py
 !/dependencies.lock.json

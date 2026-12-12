@@ -1,6 +1,6 @@
 # 第三方依赖与许可
 
-[返回快速开始](README.md) · [版本、地址和 SHA-256](dependencies.lock.json) · [GitHub Release](https://github.com/CRFXN5C/netease-to-wav/releases/tag/v0.2.0)
+[返回快速开始](README.md) · [版本、地址和 SHA-256](dependencies.lock.json) · [GitHub Release](https://github.com/CRFXN5C/netease-to-wav/releases/tag/v0.3.0)
 
 ## 包含哪些文件
 
@@ -16,6 +16,12 @@
 `licenses/` 中保留各上游原文，包括 ncmdump 上游版权行里的占位文字。许可证适用范围以对应组件为准。yt-dlp 的 wheel 与其独立可执行版的授权组成不同，详见[上游说明](https://pypi.org/project/yt-dlp/2026.10.21/#license)。
 
 Windows 三份原生 ZIP 由使用者直接从发布者获取。项目未镜像这些二进制。FFmpeg 的具体许可取决于构建选项及外部库，单独的 FFmpeg 源码不包含 Gyan 构建所用全部外部库和脚本。若另行分发安装后的原生程序，请先核对每一项的授权、版权声明和对应源码要求。参见 [FFmpeg 许可说明](https://ffmpeg.org/legal.html) 和 [GPLv3 第 6 条](https://www.gnu.org/licenses/gpl-3.0.html#section6)。
+
+## 平台适配来源
+
+- QQ 音乐复用 [yt-dlp QQMusicIE](https://github.com/yt-dlp/yt-dlp/blob/2026.10.21/yt_dlp/extractor/qqmusic.py)，使用原有 wheel，无新增服务。
+- 汽水音乐的 `soda.py` 改编自 [ucmao/media-parser 的 QSMusicParser](https://github.com/ucmao/media-parser/blob/b333adceb2ab1c5b7e9867a59772f807efc6fbbd/src/parsers/qsmusic_parser.py)，保留 [MIT 原文](licenses/media-parser.txt)。仅使用公开音频路径，增加域名、身份与试听检查。
+- 酷狗音乐参考 [FMusic 公开文档](https://github.com/czqwq/FMusic/blob/master/docs/knowledge.md) 和 [music-toolkit](https://github.com/mix9581/music-toolkit) 的链接形式，按公开页面与接口响应独立实现。没有引入这两个项目的源码、服务或二进制。
 
 ## 安装与缓存
 

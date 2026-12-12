@@ -1,4 +1,4 @@
-"""Convert a single NetEase share link or a local audio file to verified WAV."""
+"""Convert a single music share link or a local audio file to verified WAV."""
 from __future__ import annotations
 
 import argparse
@@ -12,7 +12,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlsplit, urljoin
+
+import kugou
+import soda
 
 AUDIO = {".mp3", ".flac", ".wav", ".m4a", ".ogg", ".ncm"}
 HOSTS = {"music.163.com", "y.music.163.com"}
@@ -21,9 +24,104 @@ TOOLS = {"ffmpeg": "FFMPEG", "ffprobe": "FFPROBE", "yt-dlp": "YTDLP",
 
 
 class Error(Exception):
-    def __init__(self, message="需要一条网易云单曲链接或一个本地音频文件", code=2):
+    def __init__(self, message="需要一条支持平台的单曲链接或一个本地音频文件", code=2):
         super().__init__(message)
         self.code = code
+
+
+QQ_HOSTS = {"y.qq.com", "i.y.qq.com", "c6.y.qq.com", "c.y.qq.com"}
+QQ_BASE = "https://y.qq.com/n/ryqq/songDetail/"
+
+
+def qq_link(link):
+    for _ in range(4):
+        u = urlsplit(link)
+        if (u.scheme != "https" or u.netloc.lower() not in QQ_HOSTS
+                or not link.isascii() or len(link) > 8192 or re.search(r"[\x00-\x20\\]", link)):
+            break
+        match = re.fullmatch(r"/(?:n/ryqq(?:_v2)?/songDetail|n/yqq/song|n/song)/([A-Za-z0-9]{14})(?:\.html)?/?", u.path)
+        if match:
+            return QQ_BASE + match[1]
+        query = parse_qs(u.query, keep_blank_values=True)
+        if u.path in ("/n2/m/share/details/song.html", "/n2/m/share/song.html",
+                      "/v8/playsong.html", "/n/yqq/song.html"):
+            mids = query.get("songmid", []) + query.get("mid", [])
+            if len(mids) == 1 and re.fullmatch("[A-Za-z0-9]{14}", mids[0]):
+                return QQ_BASE + mids[0]
+        codes = query.get("__", [])
+        if u.path != "/base/fcgi-bin/u" or len(codes) != 1 or not re.fullmatch(r"[-\w]{1,100}", codes[0], re.ASCII):
+            break
+        conn = http.client.HTTPSConnection(u.netloc.lower(), timeout=12)
+        try:
+            conn.request("GET", "/base/fcgi-bin/u?__=" + codes[0])
+            reply = conn.getresponse()
+            if reply.status not in (301, 302, 303, 307, 308):
+                break
+            link = reply.getheader("Location", "")
+        except (OSError, http.client.HTTPException):
+            raise Error("QQ 音乐短链解析失败，请使用单曲详情页", 4) from None
+        finally:
+            conn.close()
+    raise Error("请使用带歌曲 MID 的 QQ 音乐单曲链接")
+
+
+def adapter(url):
+    host = urlsplit(url).netloc.lower()
+    if host in kugou.HOSTS:
+        return kugou
+    if host in soda.HOSTS:
+        return soda
+    return None
+
+
+def fetch_public(provider, url, folder):
+    """Follow only provider CDN redirects. Never pass signed URLs to a process."""
+    try:
+        media, duration = provider.resolve(url)
+        for _ in range(5):
+            u = urlsplit(media)
+            host = u.netloc.lower()
+            allowed = any(host == h or host.endswith("." + h) for h in provider.MEDIA_HOSTS)
+            if (u.scheme != "https" or not allowed or not re.fullmatch(r"[a-z0-9.-]+", host)
+                    or not media.isascii() or len(media) > 16384 or re.search(r"[\x00-\x20\\]", media)):
+                raise Error("音频地址超出平台范围", 4)
+            conn = http.client.HTTPSConnection(host, timeout=30)
+            try:
+                conn.request("GET", u.path + ("?" + u.query if u.query else ""), headers=provider.HEADERS)
+                reply = conn.getresponse()
+                if reply.status in (301, 302, 303, 307, 308):
+                    media = urljoin(media, reply.getheader("Location", ""))
+                    continue
+                if reply.status != 200:
+                    raise Error("平台未返回完整音频", 4)
+                source = folder / ("source.mp3" if provider is kugou else "source.m4a")
+                total = 0
+                try:
+                    with source.open("xb") as out:
+                        while True:
+                            try:
+                                chunk = reply.read(128 * 1024)
+                            except OSError:
+                                raise Error("音频传输中断", 4) from None
+                            if not chunk:
+                                break
+                            total += len(chunk)
+                            if total > 512 * 1024 * 1024:
+                                raise Error("单曲音源超过 512 MiB", 4)
+                            out.write(chunk)
+                except OSError:
+                    raise Error("无法写入临时音频，请检查目录权限及剩余空间", 6) from None
+                if not total or total != int(reply.getheader("Content-Length", str(total))):
+                    raise Error("平台音频传输不完整", 4)
+                actual = probe(source, folder)[3]
+                if not math.isfinite(actual) or actual <= 0 or abs(actual - duration) > 2:
+                    raise Error("音源与标称时长不符，未保存", 4)
+                return source
+            finally:
+                conn.close()
+    except (OSError, ValueError, OverflowError, http.client.HTTPException):
+        raise Error("未取得完整公开音源，请检查网络、曲目权限或试听限制", 4) from None
+    raise Error("音频地址跳转过多", 4)
 
 
 def parse_link(text: str) -> str:
@@ -32,13 +130,22 @@ def parse_link(text: str) -> str:
     if len(links) != 1 or len(text) > 8192 or len(re.findall("https?://", text, re.I)) != 1:
         raise Error()
     link = links[0].rstrip(").,;!]")
-    for _ in range(4):
+    for hop in range(4):
         try:
             u = urlsplit(link)
         except ValueError:
             raise Error() from None
         if len(link) > 8192 or u.scheme != "https" or "\\" in link or not link.isascii():
             raise Error()
+        if hop == 0:
+            provider = adapter(link)
+            if provider or u.netloc.lower() in QQ_HOSTS:
+                try:
+                    return provider.canonical(link) if provider else qq_link(link)
+                except OSError:
+                    raise Error("单曲分享页请求失败，请检查网络或链接", 4) from None
+                except (ValueError, OverflowError):
+                    raise Error("无法解析单曲分享链接，请检查格式或使用完整详情页") from None
         if u.netloc.lower() == "163cn.tv":
             if not re.fullmatch(r"/[a-zA-Z0-9_-]{1,128}/?", u.path):
                 raise Error()
@@ -112,6 +219,8 @@ def run(name, args, folder, code=5):
     except OSError:
         raise Error("无法启动 " + name, 3) from None
     if proc.returncode:
+        if name == "yt-dlp" and args[-1].startswith(QQ_BASE):
+            raise Error("QQ 音乐未返回音源，可能需要登录或无权限，请检查网络或改用本地文件", 4)
         raise Error(name + " 执行失败，请检查工具、输入或访问权限", code)
     return proc.stdout
 
@@ -126,6 +235,9 @@ def single_audio(folder, code):
 
 
 def download(url: str, folder: Path, args) -> Path:
+    provider = adapter(url)
+    if provider:
+        return fetch_public(provider, url, folder)
     if args.backend == "ncmctl":
         command = ["download", "--parallel", "1", "--level", args.level or "lossless",
                    "--output", str(folder)]
@@ -133,7 +245,16 @@ def download(url: str, folder: Path, args) -> Path:
             command.append("--strict")
         run("ncmctl", [*command, url], folder, 4)
     else:
-        raw = run("yt-dlp", ["--no-simulate", "--print", "before_dl:%(duration)s",
+        auth = []
+        if getattr(args, "qq_session", False):
+            if not url.startswith(QQ_BASE):
+                raise Error("--qq-session 仅支持 QQ 音乐")
+            # Fixed private location. yt-dlp owns this file and may update it.
+            session = Path.home() / ".ncmwav" / "qq.cookies.txt"
+            if not session.is_file() or session.is_symlink():
+                raise Error("缺少本人配置的 QQ 音乐专用会话文件", 4)
+            auth = ["--cookies", str(session)]
+        raw = run("yt-dlp", [*auth, "--no-simulate", "--print", "before_dl:%(duration)s",
                        "--ignore-config", "--no-plugin-dirs", "--no-cache-dir",
                        "--no-playlist", "--abort-on-unavailable-fragments",
                        "--retries", "1", "--quiet", "-f", "bestaudio/best",
@@ -188,6 +309,8 @@ def process(args):
     if args.backend != "ncmctl" and (args.level or args.strict):
         raise Error("音质参数仅适用于 ncmctl")
     if args.check:
+        if args.qq_session:
+            raise Error("--check 仅检查工具，不接受账号选项")
         if args.input is not None:
             raise Error("--check 不接受输入文件或链接")
         available = {}
@@ -202,7 +325,7 @@ def process(args):
     text = args.input
     if text is None:
         if sys.stdin.isatty() and not args.json:
-            print("粘贴网易云单曲链接或本地音频路径，按回车确认", file=sys.stderr)
+            print("粘贴支持平台的单曲链接或本地音频路径，按回车确认", file=sys.stderr)
         if hasattr(sys.stdin, "buffer") and not sys.stdin.isatty():
             try:
                 text = sys.stdin.buffer.readline(8193).decode("utf-8-sig").strip()
@@ -214,11 +337,23 @@ def process(args):
         raise Error()
     if re.search("https?://", text, re.I):
         url = parse_link(text)
-        stem = "song-" + url.split("=")[-1]
+        provider = adapter(url)
+        if args.qq_session and (not url.startswith(QQ_BASE) or args.backend != "yt-dlp"):
+            raise Error("--qq-session 仅支持 QQ 音乐和默认下载后端")
+        if args.backend == "ncmctl" and (provider or url.startswith(QQ_BASE)):
+            raise Error("ncmctl 只适用于网易云，请使用默认模式")
+        if provider:
+            stem = provider.stem(url)
+        elif url.startswith(QQ_BASE):
+            stem = "qq-" + url[len(QQ_BASE):]
+        else:
+            stem = "song-" + url.split("=")[-1]
     else:
         url = None
+        if args.qq_session:
+            raise Error("--qq-session 仅支持 QQ 音乐链接")
         if args.link_only:
-            raise Error("仅接受网易云单曲链接")
+            raise Error("仅接受支持平台的单曲链接")
         source = Path(text.strip('"')).expanduser().resolve()
         if source.suffix.lower() not in AUDIO or not source.is_file():
             raise Error()
@@ -264,6 +399,7 @@ def main(argv=None):
     parser.add_argument("--level", choices=("standard", "higher", "exhigh", "lossless", "hires"))
     parser.add_argument("--strict", action="store_true", help="指定音质不可用时跳过")
     parser.add_argument("--check", action="store_true", help="检查依赖路径")
+    parser.add_argument("--qq-session", action="store_true", help="授权 yt-dlp 使用并更新本人预先配置的 QQ 音乐专用会话")
     parser.add_argument("--link-only", action="store_true", help="只接受分享链接，禁止本地文件输入")
     parser.add_argument("--json", action="store_true", help="输出一条 JSON")
     try:
